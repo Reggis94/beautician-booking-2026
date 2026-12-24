@@ -8,6 +8,11 @@
 
 All PHP code must be PSR-12 compliant.
 
+## v1 Development
+
+`v1-2026-12-mvp` is the only v1 integration branch. Follow the
+[testing guidelines](docs/testing-guidelines.md) for every v1 ticket.
+
 ## Transitioning to DDD
 
 This project is transitioning from a conventional layered structure to Domain-Driven Design (DDD). The goal is to make business rules around availability explicit, resilient, and easier to change as the product evolves. DDD keeps domain logic close to the language of the business and reduces coupling to framework and delivery concerns, which improves testability and maintainability.
