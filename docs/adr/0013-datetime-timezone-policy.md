@@ -37,4 +37,5 @@ IANA timezone from the `pro` table.
 - ProAdmin appointment responses may need to convert UTC appointment datetimes
   back to the professional's timezone for display.
 - Future timezone changes must include tests around UTC storage, pro-local
-  availability boundaries, daylight-saving transitions, and API QA examples.
+  availability boundaries and daylight-saving transitions, and QA following
+  `AGENTS.md`.

@@ -1,0 +1,105 @@
+{#
+  templates/pro_auth/registration/confirm_email.html.twig
+
+  Page opened by the emailed link (/register/confirm-email#token=...). Opening it confirms nothing and never
+  submits by itself: only a click on the button sends POST /api/auth/email-confirmation. The token is removed from
+  the address bar as soon as it is read and is never stored. The link stays valid, so it can be opened again.
+#}
+{% extends 'pro_auth/registration/_layout.html.twig' %}
+
+{% block title %}Confirm your email{% endblock %}
+
+{% block content %}
+<div
+  class="panel panel-centered"
+  data-confirm
+  data-confirmation-url="{{ path('api_auth_confirm_pro_email') }}"
+  data-confirmed-url="{{ path('pro_auth_email_confirmed_page') }}"
+>
+
+  <div data-step="ready" hidden>
+    <svg class="status-mark" viewBox="-100 -100 200 200" aria-hidden="true"><use href="#flower" x="-100" y="-100" width="200" height="200"/></svg>
+    <h1 class="title">Confirm your <em>email</em> address</h1>
+    <p class="lead">Click the button below to confirm the email address of your Glam4Style professional account.</p>
+
+    <div class="banner-error" role="alert" data-error hidden></div>
+
+    <button type="button" class="btn-primary" data-confirm-button>Confirm my email</button>
+  </div>
+
+  <div data-step="invalid" role="alert" hidden>
+    <h1 class="title">This link is not valid</h1>
+    <p class="lead">
+      The link may not have been copied in full. Open it again from the confirmation email, making sure you use
+      the whole link.
+    </p>
+  </div>
+
+</div>
+
+<noscript>
+  <p class="note">Please enable JavaScript to confirm your email.</p>
+</noscript>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var root = document.querySelector('[data-confirm]');
+    var steps = root.querySelectorAll('[data-step]');
+    var confirmButton = root.querySelector('[data-confirm-button]');
+    var error = root.querySelector('[data-error]');
+
+    function showStep(name) {
+      steps.forEach(function (step) {
+        step.hidden = step.dataset.step !== name;
+      });
+    }
+
+    // Read the token from the fragment, then remove it from the address bar and history.
+    var token = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('token') || '';
+    if (window.location.hash && window.history.replaceState) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+
+    if (token === '') {
+      showStep('invalid');
+      return;
+    }
+
+    showStep('ready');
+
+    confirmButton.addEventListener('click', function () {
+      error.hidden = true;
+      confirmButton.disabled = true;
+
+      fetch(root.dataset.confirmationUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ token: token })
+      })
+        .then(function (response) {
+          if (response.status === 204) {
+            token = '';
+            window.location.replace(root.dataset.confirmedUrl);
+            return;
+          }
+
+          if (response.status === 404 || response.status === 422) {
+            token = '';
+            showStep('invalid');
+            return;
+          }
+
+          throw new Error('Unexpected response');
+        })
+        .catch(function () {
+          error.textContent = 'Something went wrong. Please try again in a moment.';
+          error.hidden = false;
+          confirmButton.disabled = false;
+        });
+    });
+  })();
+</script>
+{% endblock %}

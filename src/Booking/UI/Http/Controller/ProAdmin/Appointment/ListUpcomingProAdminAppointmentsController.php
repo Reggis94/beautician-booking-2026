@@ -16,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * Query parameters:
  * - proId: required positive integer professional ID.
  *
- * This route is database-backed but is not called by the dashboard frontend yet.
+ * Called from the browser by the backend-connected upcoming appointments page (/pro/dashboard/upcoming).
  */
 #[Route(
     '/api/pro-admin/appointments/upcoming',

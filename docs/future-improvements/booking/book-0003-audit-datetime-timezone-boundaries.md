@@ -31,12 +31,7 @@ Add automated tests covering:
   timezone.
 
 ## QA Notes
-When this improvement is implemented, include GitHub-issue-ready QA with:
-- Preconditions.
-- Setup SQL that creates or updates a professional with `timezone_iana`.
-- Postman requests for appointment creation and appointment listing.
-- cURL requests for the same API calls.
-- Expected UTC storage values and expected professional-local display values.
-- Verification SQL for `appointment.start_dt`, `appointment.end_dt`, and
-  `pro.timezone_iana`.
-- Cleanup SQL.
+Follow "QA Test Responses" in `AGENTS.md`. The main risk to cover is an appointment
+stored or displayed at the wrong time for a professional outside UTC. Verify the
+stored UTC values of `appointment.start_dt` and `appointment.end_dt` with SQL, since
+no screen shows them.

@@ -9,6 +9,10 @@ parameters:
     tracking.demo_and_marketing_max_age: 15552000
 
     store.acuity_banner_packs_directory: '../pro-banners/store'
+    # ProAuth: beautician registration and email confirmation.
+    # The sender is not a secret and is the same in every environment, so it is set here, not in environment variables.
+    pro_auth.mailer_from_email: 'contact@glam4style.com'
+    pro_auth.mailer_from_name: 'Glam4Style'
 
 services:
     # default configuration for services in *this* file
@@ -47,6 +51,9 @@ services:
     App\ProfilePro\Application\Timezone\Port\TimezoneResolverPortInterface: '@App\ProfilePro\Infrastructure\Api\TimezoneDb\Adapter\TimezoneDbAdapter'
     App\Tracking\Application\Dao\VisitorTrackingDaoInterface: '@App\Tracking\Infrastructure\Dao\VisitorTrackingDao'
     App\Store\Application\Dao\BannerPackDaoInterface: '@App\Store\Infrastructure\Dao\BannerPackDao'
+    App\ProAuth\Application\Dao\ProRegistrationDaoInterface: '@App\ProAuth\Infrastructure\Dao\ProRegistrationDao'
+    App\ProAuth\Application\Mailer\RegistrationEmailConfirmationMailerInterface: '@App\ProAuth\Infrastructure\Mailer\RegistrationEmailConfirmationMailer'
+    App\ProAuth\Public\Query\ProEmailIsConfirmedQueryInterface: '@App\ProAuth\Public\Query\ProEmailIsConfirmed'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
