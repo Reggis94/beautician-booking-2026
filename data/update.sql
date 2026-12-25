@@ -141,3 +141,29 @@ CREATE TABLE IF NOT EXISTS tracking_page_visit (
   user_agent      TEXT,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- PROAUTH-66-register-beauticians-email-confirmation --
+-- Same columns as ft-ID-28-create-pro-account-onboarding: works whether or not they already exist.
+-- Existing accounts keep confirmed_at as it is (NULL = unconfirmed): nothing is confirmed implicitly.
+ALTER TABLE pro
+  ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ;
+
+ALTER TABLE pro
+  ADD COLUMN IF NOT EXISTS confirmation_token VARCHAR(64);
+
+ALTER TABLE pro
+  ADD COLUMN IF NOT EXISTS confirmation_token_sent_at TIMESTAMPTZ;
+
+-- Registration does not create the public page link yet: link_slug stays NULL until a later step sets it.
+ALTER TABLE pro
+  ALTER COLUMN link_slug DROP NOT NULL;
+
+-- One active account per normalized email, also under concurrent registrations.
+-- Fails if active accounts already share a normalized email: see docs/pro-auth-registration.md.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pro_active_email_normalized
+  ON pro (LOWER(TRIM(email)))
+  WHERE deleted_at IS NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pro_confirmation_token
+  ON pro (confirmation_token)
+  WHERE confirmation_token IS NOT NULL;

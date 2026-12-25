@@ -1,0 +1,121 @@
+{#
+  templates/pro_auth/registration/register.html.twig
+
+  Registration form: email, first name and last name only. Sends POST /api/auth/registration. The response is
+  the same whether the account was created or the email is already used, so the page always shows the same
+  "check your email" message.
+#}
+{% extends 'pro_auth/registration/_layout.html.twig' %}
+
+{% block brand %}
+<p class="brand-headline">You make them <em>glow</em>.<br>We keep the diary.</p>
+<p class="brand-sub">Online booking made for beauty professionals, so you can keep your hands on your craft.</p>
+<ul class="brand-benefits">
+  <li><strong>One link to share</strong>Clients pick a treatment and a time that suits them.</li>
+  <li><strong>Your services, your hours</strong>You decide what you offer and when you are open.</li>
+  <li><strong>Your day at a glance</strong>See your upcoming appointments in one place.</li>
+</ul>
+{% endblock %}
+
+{% block content %}
+<div class="panel" data-register data-registration-url="{{ path('api_auth_register_pro') }}">
+
+  <form data-step="form" novalidate>
+    <h1 class="title">Create your <em>professional</em> account</h1>
+    <p class="lead">Tell us who you are. We will send you an email to confirm your address.</p>
+
+    <div class="banner-error" role="alert" data-error hidden></div>
+
+    <div class="form-row">
+      <div class="form-field">
+        <label for="firstName" class="form-label">First name</label>
+        <input type="text" class="form-input" id="firstName" name="firstName" maxlength="50" autocomplete="given-name" required>
+      </div>
+      <div class="form-field">
+        <label for="lastName" class="form-label">Last name</label>
+        <input type="text" class="form-input" id="lastName" name="lastName" maxlength="50" autocomplete="family-name" required>
+      </div>
+    </div>
+    <div class="form-field">
+      <label for="email" class="form-label">Email</label>
+      <input type="email" class="form-input" id="email" name="email" maxlength="255" placeholder="you@example.com" autocomplete="email" required>
+    </div>
+
+    <button type="submit" class="btn-primary" data-submit>Create my account</button>
+  </form>
+
+  <div class="panel-centered" data-step="sent" role="status" aria-live="polite" hidden>
+    <svg class="status-mark" viewBox="-100 -100 200 200" aria-hidden="true"><use href="#flower" x="-100" y="-100" width="200" height="200"/></svg>
+    <h1 class="title">Check your <em>email</em></h1>
+    <p class="lead">
+      If this email address can be used for a new account, we have sent you a link to confirm it.
+      Open the link, then click <strong>Confirm my email</strong>.
+    </p>
+    <p class="note">The email may take a few minutes to arrive. Check your spam folder too.</p>
+  </div>
+
+</div>
+
+<noscript>
+  <p class="note">Please enable JavaScript to create your account.</p>
+</noscript>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var root = document.querySelector('[data-register]');
+    var form = root.querySelector('[data-step="form"]');
+    var sent = root.querySelector('[data-step="sent"]');
+    var submitButton = root.querySelector('[data-submit]');
+    var error = root.querySelector('[data-error]');
+
+    function showError(message) {
+      error.textContent = message;
+      error.hidden = false;
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      error.hidden = true;
+
+      if (!form.checkValidity()) {
+        showError('Please enter a valid email address, your first name and your last name.');
+        return;
+      }
+
+      submitButton.disabled = true;
+
+      fetch(root.dataset.registrationUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          email: form.elements.email.value,
+          firstName: form.elements.firstName.value,
+          lastName: form.elements.lastName.value
+        })
+      })
+        .then(function (response) {
+          if (response.status === 202) {
+            form.hidden = true;
+            sent.hidden = false;
+            return;
+          }
+
+          if (response.status === 422) {
+            submitButton.disabled = false;
+            showError('Please enter a valid email address, your first name and your last name (50 characters at most).');
+            return;
+          }
+
+          throw new Error('Unexpected response');
+        })
+        .catch(function () {
+          submitButton.disabled = false;
+          showError('Something went wrong. Please try again in a moment.');
+        });
+    });
+  })();
+</script>
+{% endblock %}

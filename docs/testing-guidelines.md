@@ -46,8 +46,8 @@ php vendor/phpunit/phpunit/phpunit --bootstrap vendor/autoload.php --display-ski
 ```
 
 Check failures, errors and skipped counts. `S` in progress output and the skipped
-summary mean a test did not run; `--display-skipped` explains why. AUTH-55's database
-helper reports `The test database is not available: ...` when setup fails. A green
+summary mean a test did not run; `--display-skipped` explains why. `DatabaseTestCase`
+reports `The test database is not available: ...` when setup fails. A green
 run with database tests skipped is not database verification. Make PostgreSQL and
 the required driver available, correct configuration or schema errors, and rerun
 until the relevant database tests execute.
@@ -85,31 +85,20 @@ with an explicit barrier or lock, use bounded lock/statement timeouts, then asse
 the final committed state from another session. Sequential retries prove
 idempotency, not a race. Roll back transactions in all sessions before cleanup.
 
-## Available code and precedents
+## Available code
 
-The initial v1 baseline has two tests under `tests/Availability` and `tests/Booking`;
-it does **not** contain a shared database test helper or authentication DAO tests.
-This documentation commit does not introduce either helper or production code.
-
-On the separate `AUTH-55-passwordless-email-authentication` branch, inspect:
-
-- [DatabaseTestCase](https://github.com/Reggis94/beautician-booking-2026/blob/AUTH-55-passwordless-email-authentication/tests/DatabaseTestCase.php):
-  DBAL setup, rebuilding from `data/update.sql`, teardown and `openOtherConnection()`.
-- [LoginTokenDaoTest](https://github.com/Reggis94/beautician-booking-2026/blob/AUTH-55-passwordless-email-authentication/tests/ProAuth/Infrastructure/Dao/LoginTokenDaoTest.php):
-  minimal fixtures and real DAO checks, including consuming a login token once.
-
-These are precedents on another branch, not helpers available on v1. The AUTH-55
-helper derives the database by appending `_test` to `DATABASE_URL`, recreates it
-once per run and truncates after tests. Inspect its actual target before running
-it; it connects through the configured application database to recreate the test
-database. Adapt that approach to the stronger isolation and cleanup requirements
-above before introducing a shared helper on v1.
+- [DatabaseTestCase](../tests/DatabaseTestCase.php): base class for every database test. It applies the isolation and
+  cleanup rules above: it recreates the `_test` database from `data/update.sql` once per run, accepts only a local
+  server, and truncates and closes every connection after each test. Use `openOtherConnection()` and
+  `assertWaitsForTheFirstTransaction()` for concurrency.
+- [ProRegistrationDaoTest](../tests/ProAuth/Infrastructure/Dao/ProRegistrationDaoTest.php) and
+  [ConfirmProEmailCommandHandlerTest](../tests/ProAuth/Application/CommandHandler/ConfirmProEmailCommandHandlerTest.php):
+  examples with minimal fixtures, real operations and concurrent sessions.
 
 ## Concise data-integrity example
 
-For a future account-creation ticket, document the rule as
-`equivalent_email_addresses_cannot_create_duplicate_accounts`. This is a test
-recipe, not a runnable test or a claim that the current schema normalizes email:
+Recipe behind `equivalent_email_addresses_cannot_create_duplicate_accounts` in
+`ProRegistrationDaoTest`:
 
 ```text
 Setup: verify the isolated test database; start a transaction.
@@ -128,12 +117,7 @@ a separate connection and explicitly remove its committed fixtures in `finally`.
 
 ## Manual QA for each ticket
 
-Keep HTTP checks in issue-ready QA notes following `AGENTS.md`: Preconditions,
-Setup SQL, Postman request, cURL request, Expected response, Verification SQL and
-Cleanup SQL when useful. Include the method, `{{base_url}}` URL, required headers,
-JSON body where applicable, expected status and relevant response fields. Supply
-directly runnable localhost cURL commands with environment variables for secrets,
-and concrete setup and verification SQL. State whether datetime inputs are UTC or
-professional-local and name the timezone. Give each failure its own request and
-expected status/error body. Never use development or production data for destructive
-QA setup or cleanup.
+Follow "QA Test Responses" in [AGENTS.md](../AGENTS.md): as few tests as possible, from
+the interface whenever a user can do or see it, and backend requests or SQL only for
+what the interface cannot prove. Never use development or production data for
+destructive QA setup or cleanup.

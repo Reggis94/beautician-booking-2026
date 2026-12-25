@@ -1,6 +1,6 @@
 # Timezone Monitoring Notes
 
-Timezone-related code now includes `TO-MONITOR-*` comments stating that future monitoring code will need to be implemented.
+Timezone-related code now includes `TO-MONITOR-0001` comments stating that future monitoring code will need to be implemented.
 These markers indicate where structured logs/metrics should be introduced once monitoring infrastructure is selected.
 
 ## Follow-ups

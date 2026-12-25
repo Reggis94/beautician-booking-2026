@@ -16,32 +16,52 @@ When a new ADR is created, update the README ADR list to keep the index in sync.
 
 ## QA Test Responses
 
-When returning QA test steps in a response, always include:
-- Pastable Postman request examples (method, URL, headers, body).
-- Copy-pasteable cURL examples for fast terminal testing.
-- Database change queries needed for setup and verification.
+The goal is to save testing time: write the fewest QA tests that show the feature works and its data stays correct.
 
-QA documentation should be formatted so it can be pasted directly into a GitHub issue. Use clear sections such as:
-- Preconditions.
-- Setup SQL.
-- Postman request.
-- cURL request.
-- Expected response.
-- Verification SQL.
-- Cleanup SQL, when useful.
+### What to test
 
-Postman examples must include:
-- HTTP method.
-- URL using `{{base_url}}`.
-- Required headers.
-- JSON body when applicable.
-- Expected HTTP status and relevant response body fields.
+- Start with the main flow from the interface, usually one test.
+- Then add a test only if its failure would leave wrong data in the source of truth or cause a serious bug, directly
+  or indirectly. Typical cases: duplicates, a repeated or out-of-order action, a stale page or link, two people acting
+  at once, access to someone else's data, two places showing different values, a case the code does not handle.
+- Never test field validation: number of characters, formats, required fields, or error message wording.
+- Give each test one line, "Risk covered", naming what would go wrong. If there is no such risk, drop the test
+  (the main flow is the only exception).
 
-cURL examples must be directly runnable. Prefer localhost URLs for fast local testing and environment variables for secrets, for example `Authorization: Bearer ${CLIENT_TOKEN}`. Omit authentication headers for unauthenticated endpoints.
+### Interface or backend
 
-Database queries must cover setup and verification. For date/time flows, explicitly state timezone expectations, including whether the request uses pro-local datetime or UTC datetime.
+- Anything a user can do or see is tested from the interface only.
+- Write a backend test (request or SQL) only for what the interface cannot trigger or show, such as simultaneous
+  requests, direct access to another account's data, or an endpoint without a screen. Say in one line why the
+  interface cannot prove it.
+- Never prove the same thing twice: if an interface test proves it, write no backend test for it.
+- Use setup SQL only for a state that cannot be created from the interface, and verification SQL only for a result the
+  interface does not show.
+- If no backend test is needed, leave the backend section out.
 
-When documenting error cases, include one request per expected failure and specify the expected status code and error code/body.
+### Format
+
+Write QA so it can be pasted directly into a GitHub issue:
+
+- Preconditions, only if there are any.
+- Interface tests: page to open, numbered user actions, expected result on screen, risk covered.
+- Backend tests, only if needed: why the interface cannot prove it, setup SQL if needed, request, expected status and
+  relevant body fields, verification SQL if needed, cleanup SQL if useful, risk covered.
+
+Give each backend request in two forms:
+
+- Postman: HTTP method, URL using `{{base_url}}`, required headers, JSON body when applicable.
+- cURL: directly runnable on localhost, with environment variables for secrets, for example
+  `Authorization: Bearer ${CLIENT_TOKEN}`. Omit authentication headers for unauthenticated endpoints.
+
+For date/time flows, name the timezone and say whether each value is pro-local or UTC.
+
+## Production Tickets
+
+Follow `docs/production-tickets.md`:
+- When a change could behave differently in production, add what to check to its pending production checks.
+- When a push to production is being prepared, remind the user to create a production ticket first. It must include
+  checking the production URL (`DEFAULT_URI`) and the database schema update (`data/update.sql`).
 
 ## README Architecture Summary
 

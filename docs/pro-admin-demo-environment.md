@@ -36,7 +36,7 @@ The demo environment should have a life of its own:
 - The complete French equivalent lives under `/fr/demo/...`; navigation within
   that localized demo must remain on French routes.
 - The weekly demo calendar is French-only and lives at
-  `/fr/demo/pro/dashboard/calendar`.
+  `/fr/demo/pro/dashboard/calendrier`.
 - Demo frontend banners are stored in the `pro-banners/demo` folder and served
   through the demo-only `/demo/pro-banners/{bannerFile}` route. Numeric banner
   folders and `/pro-banners/{proId}/{bannerFile}` remain reserved for real
