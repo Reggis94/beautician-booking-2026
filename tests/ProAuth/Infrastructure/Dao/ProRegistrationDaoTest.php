@@ -2,6 +2,7 @@
 
 namespace App\Tests\ProAuth\Infrastructure\Dao;
 
+use App\ProAuth\Application\Exception\RegistrationBusyException;
 use App\ProAuth\Infrastructure\Dao\ProRegistrationDao;
 use App\Tests\DatabaseTestCase;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -96,9 +97,12 @@ final class ProRegistrationDaoTest extends DatabaseTestCase
 
         // The second one has to wait for the lock before it can check the email.
         $otherDao->beginTransaction();
-        $this->assertWaitsForTheFirstTransaction($otherConnection, static function () use ($otherDao): void {
+        try {
             $otherDao->lockEmailForRegistration('alice@example.com');
-        });
+            self::fail('The second registration bypassed the email lock.');
+        } catch (RegistrationBusyException $exception) {
+            self::assertSame('55P03', $exception->getPrevious()->getSQLState());
+        }
         $otherDao->rollBack();
 
         // Once the first one is committed, the second one gets the lock and sees the email as taken.

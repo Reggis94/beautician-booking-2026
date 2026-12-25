@@ -4,8 +4,10 @@ namespace App\ProAuth\Application\CommandHandler;
 
 use App\ProAuth\Application\Command\RegisterProCommand;
 use App\ProAuth\Application\Dao\ProRegistrationDaoInterface;
+use App\ProAuth\Application\Exception\RegistrationBusyException;
 use App\ProAuth\Application\Mailer\RegistrationEmailConfirmationMailerInterface;
 use App\ProAuth\Application\Token\OpaqueToken;
+use App\ProAuth\Application\Throttling\RegistrationRateLimit;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -19,20 +21,22 @@ final class RegisterProCommandHandler
     public function __construct(
         private readonly ProRegistrationDaoInterface $proRegistrationDao,
         private readonly RegistrationEmailConfirmationMailerInterface $registrationEmailConfirmationMailer,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly RegistrationRateLimit $registrationRateLimit
     ) {
     }
 
+    /** @throws RegistrationBusyException */
     public function __invoke(RegisterProCommand $command): void
     {
         $email = mb_strtolower(trim($command->email));
         $firstName = trim($command->firstName);
         $lastName = trim($command->lastName);
-        $confirmationToken = OpaqueToken::generate();
 
         $this->proRegistrationDao->beginTransaction();
 
         try {
+            $this->proRegistrationDao->lockGlobalRegistration();
             $this->proRegistrationDao->lockEmailForRegistration($email);
 
             if ($this->proRegistrationDao->isEmailTaken($email)) {
@@ -42,10 +46,27 @@ final class RegisterProCommandHandler
                 return;
             }
 
+            $at = $this->proRegistrationDao->currentRegistrationTime();
+            $counts = $this->proRegistrationDao->countRegistrationsWithinWindows(
+                $this->registrationRateLimit->hourlyWindowSeconds,
+                $this->registrationRateLimit->dailyWindowSeconds,
+                $at
+            );
+            if (!$this->registrationRateLimit->isAllowed($counts['hourly'], $counts['daily'])) {
+                $this->proRegistrationDao->rollBack();
+
+                return;
+            }
+
+            $confirmationToken = OpaqueToken::generate();
             $this->proRegistrationDao->createUnconfirmedPro($email, $firstName, $lastName, $confirmationToken);
             $this->proRegistrationDao->commit();
         } catch (\Throwable $exception) {
             $this->proRegistrationDao->rollBack();
+
+            if ($exception instanceof RegistrationBusyException) {
+                $this->logger->warning('Registration lock timed out.');
+            }
 
             throw $exception;
         }

@@ -8,7 +8,7 @@ and its enforcement of the confirmation are separate (#67).
 | Purpose | Request | Success | Errors |
 | --- | --- | --- | --- |
 | Registration page | `GET /register` | `200` | |
-| Register | `POST /api/auth/registration` `{"email", "firstName", "lastName"}` | `202`, empty body | `422` invalid field |
+| Register | `POST /api/auth/registration` `{"email", "firstName", "lastName"}` | `202`, empty body | `422` invalid field, `503` lock timeout |
 | Confirmation page (emailed link) | `GET /register/confirm-email#token=<token>` | `200`, confirms nothing | |
 | Confirm the email | `POST /api/auth/email-confirmation` `{"token"}` | `204`, empty body | `404` unknown token, `422` malformed token |
 | Success page | `GET /register/email-confirmed` | `200` | |
@@ -32,6 +32,33 @@ State-changing `/api/auth/*` requests from another origin get `403` (Origin, or 
 - Other domains read the confirmation state through `App\ProAuth\Public\Query\ProEmailIsConfirmedQueryInterface`.
 
 ## Configuration
+
+Registration has global rolling limits of 30 committed accounts per 60 minutes and
+60 per 24 hours (#65). Both windows must have capacity. Every `pro.created_at`
+counts, including legacy, incomplete, unconfirmed, confirmed and soft-deleted
+accounts, regardless of email delivery. No rejected-attempt history is stored.
+The bounds are `(database UTC now - window, database UTC now]`. Confirmation and
+other state changes never refresh creation time or restore capacity.
+
+The handler takes a global transaction advisory lock before the email lock,
+eligibility check, counts and insert. PostgreSQL's clock is sampled after the
+lock, and creation uses `clock_timestamp()` rather than the transaction start.
+Both registration locks set `SET LOCAL lock_timeout = '5s'` before acquisition.
+Each lock wait is bounded to five seconds, not the transaction's total duration
+or the holder's lifetime. On expiry, the transaction is rolled back, no account
+is created and no email is sent. The endpoint returns an empty `503` with
+`Retry-After: 5` and logs a warning without personal data. The timeout resets
+when the transaction ends; email confirmation locking is a separate flow.
+The indexed aggregate reads all account states. The current application has no
+hard-delete operation; any future one must preserve counting evidence until it
+leaves both windows. Administrative writes must preserve original creation times.
+
+At capacity, registration still returns `202` with an empty body and sends no
+email or limit headers. Global capacity can temporarily run out for everyone;
+reads and incoming traffic remain possible. This is registration admission
+control, not traffic protection. Limits and window seconds are configured by
+`pro_auth.registration_*` parameters in `config/services.yaml`; other features
+have no integration. Manual QA belongs in [registration rate-limit issue #65](https://github.com/Reggis94/beautician-booking-2026/issues/65).
 
 | Variable | Example | Notes |
 | --- | --- | --- |

@@ -12,6 +12,8 @@ All PHP code must be PSR-12 compliant.
 
 `v1-2026-12-mvp` is the only v1 integration branch. Follow the
 [testing guidelines](docs/testing-guidelines.md) for every v1 ticket.
+Manual QA and production checklists belong in GitHub issues. Before AI review,
+commit, or push, follow the [issue reminders](AGENTS.md#v1-ticket-deliverables-and-reminders).
 
 ## Production Releases
 
@@ -40,6 +42,9 @@ DDD-lite:
 Service categories are modeled inside the `Services` domain under `ServiceCategory`.
 DDD-lite persistence prefers narrow application DAO contracts implemented with
 explicit Doctrine DBAL SQL; see ADR 0015.
+
+Shared contains the pure sliding-window threshold evaluator. ProAuth owns registration
+limits and counting; its handler serializes global admission in PostgreSQL.
 
 ## Partial Hexagonal Architecture (ProfilePro)
 
