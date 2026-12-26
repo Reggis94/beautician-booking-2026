@@ -7,6 +7,8 @@ namespace App\ProAuth\Application\Dao;
  *
  * Emails are passed normalized (trimmed, lowercase). Each method does one thing: the write methods check nothing, so
  * the caller locks, checks, then writes, all in one transaction (ADR 0025).
+ * Registration reads and insertion also throw RegistrationBusyException on a lock timeout
+ * while the transaction-local timeout set by the registration locks is active.
  */
 interface ProRegistrationDaoInterface
 {
@@ -17,7 +19,23 @@ interface ProRegistrationDaoInterface
     public function rollBack(): void;
 
     /**
+     * Waits up to five seconds for global admission, inside the caller's transaction.
+     *
+     * @throws \App\ProAuth\Application\Exception\RegistrationBusyException
+     */
+    public function lockGlobalRegistration(): void;
+
+    /** Database UTC instant sampled after acquiring the global lock, not the transaction start time. */
+    public function currentRegistrationTime(): string;
+
+    /** @return array{hourly: int, daily: int} Counts all states in (at - window, at]. */
+    public function countRegistrationsWithinWindows(int $hourlySeconds, int $dailySeconds, string $at): array;
+
+    /**
      * Makes any other registration of the same email wait until the current transaction ends.
+     * Waits up to five seconds inside the caller's transaction.
+     *
+     * @throws \App\ProAuth\Application\Exception\RegistrationBusyException
      */
     public function lockEmailForRegistration(string $email): void;
 

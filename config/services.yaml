@@ -13,6 +13,10 @@ parameters:
     # The sender is not a secret and is the same in every environment, so it is set here, not in environment variables.
     pro_auth.mailer_from_email: 'contact@glam4style.com'
     pro_auth.mailer_from_name: 'Glam4Style'
+    pro_auth.registration_hourly_maximum: 30
+    pro_auth.registration_daily_maximum: 60
+    pro_auth.registration_hourly_window_seconds: 3600
+    pro_auth.registration_daily_window_seconds: 86400
 
 services:
     # default configuration for services in *this* file

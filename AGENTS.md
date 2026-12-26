@@ -14,6 +14,30 @@ All PHP code must be PSR-12 compliant.
 Follow the ADRs in `docs/adr` as much as possible.
 When a new ADR is created, update the README ADR list to keep the index in sync.
 
+## v1 Ticket Deliverables and Reminders
+
+For every v1 change, follow `docs/testing-guidelines.md`. Manual QA steps belong in the
+feature's GitHub issue. Production checklists belong in a dedicated GitHub production
+issue. Keep reusable process instructions in the repository; do not commit ticket-specific
+QA documents or production checklists, including additions to pending production checks.
+Local drafts may be kept uncommitted until they are transferred to the issues.
+
+Before requesting a review from any AI, committing, or pushing:
+- Check that the feature issue contains QA steps matching the final implementation.
+- Identify any production checks and the GitHub production issue that contains them.
+- Proactively remind the user of missing or outdated issue content at that moment;
+  do not wait until a production deployment is requested. Include this reminder in
+  any review handoff prompt so another AI knows which issue deliverables are pending.
+- Inspect the proposed commit for ticket-specific QA or production files and exclude them.
+- Report issue links and what remains pending. A local Markdown draft does not mean
+  an issue was created or updated. If GitHub access or authorization is missing,
+  provide paste-ready issue content and state that publishing is still pending.
+
+Use existing authorization for issue updates; request permission only when required.
+A commit or branch push is not a production deployment. Before deployment, the production
+issue must include `DEFAULT_URI` and `data/update.sql` checks and any blocked checks,
+including log monitoring while no production log tool is available.
+
 ## QA Test Responses
 
 The goal is to save testing time: write the fewest QA tests that show the feature works and its data stays correct.
@@ -59,7 +83,8 @@ For date/time flows, name the timezone and say whether each value is pro-local o
 ## Production Tickets
 
 Follow `docs/production-tickets.md`:
-- When a change could behave differently in production, add what to check to its pending production checks.
+- For v1, record production-specific checks in the GitHub production issue, following
+  "v1 Ticket Deliverables and Reminders" above. Do not commit ticket-specific pending checks.
 - When a push to production is being prepared, remind the user to create a production ticket first. It must include
   checking the production URL (`DEFAULT_URI`) and the database schema update (`data/update.sql`).
 

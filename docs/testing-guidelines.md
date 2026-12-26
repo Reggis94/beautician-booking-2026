@@ -14,6 +14,27 @@ merging subsequent v0 changes into it without resetting away v1 commits. Issue
 then #65, start from and return to `v1-2026-12-mvp` after this commit is present.
 Include the issue number in every issue branch name.
 
+## GitHub issue deliverables
+
+Manual QA steps belong in the feature's GitHub issue. Production checks belong in a
+dedicated GitHub production issue, using the reusable template in
+[production-tickets.md](production-tickets.md). For v1, this replaces collecting
+ticket-specific checks in that file's pending section. Do not commit QA documents or
+production checklists for individual tickets. Keep local drafts uncommitted if needed;
+reusable process documentation and automated tests remain in the repository.
+
+Before requesting review from any AI, committing, or pushing, check the issue content
+against the final changes and proactively remind the user of any missing QA or production
+issue updates. Include the issue links and pending work in review handoff prompts.
+Check staged files to exclude ticket-specific drafts. State clearly when content is only
+drafted locally rather than published to GitHub. Follow the reminder and authorization
+rules in [AGENTS.md](../AGENTS.md#v1-ticket-deliverables-and-reminders).
+
+Before production deployment, ensure the production issue covers `DEFAULT_URI`,
+`data/update.sql`, and any blocked checks. Preserve log-monitoring notes as blocked
+until a production log tool is available. Run deliberate contention tests only on
+the dedicated disposable QA database.
+
 ## Choose useful coverage
 
 - Prioritize duplicate prevention, unauthorized access, ownership, unintended
@@ -116,6 +137,8 @@ before querying persisted state. If the operation commits internally, verify fro
 a separate connection and explicitly remove its committed fixtures in `finally`.
 
 ## Manual QA for each ticket
+
+Publish these steps in the feature's GitHub issue, rather than a committed QA file.
 
 Follow "QA Test Responses" in [AGENTS.md](../AGENTS.md): as few tests as possible, from
 the interface whenever a user can do or see it, and backend requests or SQL only for

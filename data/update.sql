@@ -167,3 +167,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_pro_active_email_normalized
 CREATE UNIQUE INDEX IF NOT EXISTS uq_pro_confirmation_token
   ON pro (confirmation_token)
   WHERE confirmation_token IS NOT NULL;
+
+-- SHARED-65-registration-rate-limiting --
+-- Includes every state and historical registration; never use a partial active-account index here.
+CREATE INDEX IF NOT EXISTS idx_pro_registration_created_at ON pro (created_at);
