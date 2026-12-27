@@ -16,6 +16,10 @@ a failing test is a signal that the change may break a requirement, so let it fa
 Never modify, weaken, skip or delete an existing test without first asking the user for permission and explaining
 why the test should change.
 
+Never change an existing value in tests or configuration, whatever it is (business rule or technical setting), without
+first telling the developer the current value, the proposed value and the files affected, and getting their explicit
+consent (see ADR 0026).
+
 ## ADR Usage
 
 Follow the ADRs in `docs/adr` as much as possible.

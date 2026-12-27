@@ -1,12 +1,10 @@
 # Translate the Remaining French Page URLs
 
 ## Context
-ADR 0021 requires French pages to use French URLs under `/fr`. The login pages follow it (`/fr/connexion`,
-`/fr/connexion/confirmation`). These French pages still have English path segments:
+ADR 0021 requires French pages to use French URLs under `/fr`. These French pages still have English path segments:
 
 | Route name | Current path | Suggested path |
 | --- | --- | --- |
-| `pro_admin_appointments_upcoming_fr` | `/fr/pro/dashboard/upcoming` | `/fr/pro/tableau-de-bord/a-venir` |
 | `demo_pro_admin_dashboard_fr` | `/fr/demo/pro/dashboard` | `/fr/demo/pro/tableau-de-bord` |
 | `demo_pro_admin_calendar_fr` | `/fr/demo/pro/dashboard/calendrier` | `/fr/demo/pro/tableau-de-bord/calendrier` |
 | `demo_pro_admin_appointments_upcoming_fr` | `/fr/demo/pro/dashboard/upcoming` | `/fr/demo/pro/tableau-de-bord/a-venir` |

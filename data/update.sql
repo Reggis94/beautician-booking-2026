@@ -196,3 +196,23 @@ CREATE TABLE IF NOT EXISTS pro_session (
   revoked_at    TIMESTAMPTZ,
   CONSTRAINT uq_pro_session_hash UNIQUE (session_hash)
 );
+
+-- PROAUTH-67-confirmed-accounts-reusable-login-tokens --
+-- Login tokens are now reusable for 60 minutes. The single-use tokens of AUTH-55 are deleted first: without
+-- consumed_at, a token already used in the last hour would work again. Older ones are expired by their age.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = current_schema()
+       AND table_name = 'pro_login_token'
+       AND column_name = 'consumed_at'
+  ) THEN
+    DELETE FROM pro_login_token;
+    ALTER TABLE pro_login_token DROP COLUMN consumed_at;
+  END IF;
+END
+$$;
+
+-- The global login link limit counts the recent tokens of every beautician.
+CREATE INDEX IF NOT EXISTS idx_pro_login_token_created ON pro_login_token (created_at);

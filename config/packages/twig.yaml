@@ -1,5 +1,7 @@
 twig:
     file_name_pattern: '*.twig'
+    globals:
+        pro_auth_login_token_lifetime_seconds: '%pro_auth.login_token_lifetime_seconds%'
 
 when@test:
     twig:

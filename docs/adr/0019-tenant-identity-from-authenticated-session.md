@@ -9,7 +9,7 @@ opaque session identifier, stored hashed in `pro_session` and sent to the browse
 
 ## Decision
 - The `pro` firewall authenticates `/api/*` and `/pro/*` requests from the session cookie, validated against the
-  database on every request. It is stateless: no PHP session is used.
+  database on every request: the account must be active and its email confirmed. It is stateless: no PHP session is used.
 - Endpoints that read or change a beautician's own data are listed in `security.yaml` `access_control` with
   `ROLE_PRO`, and return HTTP 401 with an empty body without a valid session.
 - Their controllers take the beautician with `#[CurrentUser] AuthenticatedPro` and use

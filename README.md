@@ -52,29 +52,27 @@ ProfilePro applies a partial hexagonal (ports and adapters) approach. For exampl
 
 ## ProAuth (Passwordless Beautician Authentication)
 
-Beauticians (pros) log in with a single-use link emailed synchronously through Symfony Mailer with the
+Confirmed beauticians (pros) log in with an emailed link, sent synchronously through Symfony Mailer with the
 Mailchimp Transactional API transport (`MAILER_DSN=mandrill+api://KEY@default`, needs `symfony/http-client`).
-Confirming the link opens a database session (`pro_session`) whose opaque identifier is set in an HTTP-only
-cookie. Tokens and session identifiers are stored as SHA-256 hashes only. ProAuth applies partial hexagonal
-architecture for email delivery (`LoginLinkMailerInterface` port, Symfony Mailer adapter).
+The link works for 60 minutes and is reusable; each use opens a database session (`pro_session`) whose opaque
+identifier is set in an HTTP-only cookie. Login tokens and session identifiers are stored as SHA-256 hashes only.
+ProAuth applies partial hexagonal architecture for email delivery (mailer ports, Symfony Mailer adapters).
 
 - Every beautician endpoint takes the tenant pro ID from the session, never from the request (see ADR 0019).
+- Only active accounts with a confirmed email get a link, log in or keep using a session: each step checks it.
 - Login responses never reveal whether an email exists. Unknown emails are ignored and not stored.
-- Login link requests per beautician have a 60-second cooldown and a limit of 24 per sliding hour, counted from
-  `pro_login_token` rows. Both are separate application classes (`LoginLinkCooldown`, `LoginLinkRateLimit`),
-  combined by `LoginLinkThrottle::isAllowed()`;
-  refused requests store nothing and still answer `202`. When the email fails to send, for any reason, the row is
-  kept and counted but marked `delivery_failed_at`, which makes its token unusable.
+- Login link requests have four per-account limits and a global one, counted from `pro_login_token` rows by
+  `LoginLinkRateLimit` under a global advisory lock. Refused requests store nothing and still answer `202`. When the
+  email fails to send, the row is kept and counted but marked `delivery_failed_at`, which makes its token unusable.
 - The API is same-origin only: no CORS, and state-changing requests are checked against the API's own origin
   (CSRF, see `FrontendOriginSubscriber`).
-- Environment: `AUTH_LOGIN_CONFIRM_URL` (frontend confirmation page, required), `AUTH_SESSION_COOKIE_SECURE` (true),
-  `AUTH_SESSION_COOKIE_SAMESITE` (lax), `AUTH_SESSION_COOKIE_MAX_AGE_SECONDS`, `MAILER_FROM_EMAIL` (required),
-  `MAILER_FROM_NAME`, and in dev `MAILER_DEV_RECIPIENT`, which receives every email.
+- Environment: `DEFAULT_URI` (domain of the emailed links), `AUTH_SESSION_COOKIE_NAME` (required),
+  `AUTH_SESSION_COOKIE_SECURE` (true), `AUTH_SESSION_COOKIE_SAMESITE` (lax), `AUTH_SESSION_COOKIE_MAX_AGE_SECONDS`,
+  and in dev `MAILER_DEV_RECIPIENT`, which receives every email.
 - ProAuth routes are loaded in every environment; the `Availability`, `ProfilePro`, `Booking` and `Services` API routes are still `dev`-only.
-- Pages: `/fr/connexion` (request a link) and `/fr/connexion/confirmation` (the emailed link) are Twig pages in the ProAuth UI layer
-  that call the API from the browser. French pages use French URLs under `/fr` (ADR 0021); English templates are
-  kept aligned but not served yet.
-  Signed-out visits to protected `/pro/` and `/fr/pro/` pages redirect to `/fr/connexion`.
+- Pages: `/login` (request a link) and `/login/confirm` (the emailed link) are English Twig pages in the ProAuth UI
+  layer that call the API from the browser. Signed-out visits to protected `/pro/` pages redirect to `/login`.
+  The connected dashboard (`/pro/dashboard/upcoming`) is `dev`-only: elsewhere, login leads to the home page.
 - Frontend integration: `docs/pro-auth-frontend-integration.md`.
 
 ## ProAdmin Demo Environment
@@ -105,3 +103,4 @@ This project includes Architecture Decision Records under `docs/adr`:
 - 0023: Throw Exceptions Instead of Returning Action Outcomes
 - 0024: Database Writes Return Void by Default
 - 0025: Separate Checks From Writes, Under a Lock
+- 0026: Plain Business Values in Tests

@@ -10,12 +10,12 @@ ProAuth tests are the documentation of its business rules. Each test reads as on
   `another_request_after_59_seconds_is_refused`.
 - The expected numbers (seconds, counts) are written out in the scenario. They are never derived from service
   parameters or constants shared with production code, so a rule change means deliberately updating the tests.
-- A test covers one rule at the level where that rule is decided (for example `LoginLinkThrottle::isAllowed()` for
+- A test covers one rule at the level where that rule is decided (for example `LoginLinkRateLimit::isAllowed()` for
   throttling), and asserts only that rule's outcome.
 - Boundaries are tested on both sides (just refused, exactly allowed).
 - Tests that need SQL run against the test database, as the other database tests do.
 
-`tests/ProAuth/Application/Throttling/LoginLinkThrottleTest.php` is the reference example.
+`tests/ProAuth/Application/Throttling/LoginLinkRateLimitTest.php` is the reference example.
 
 ## Consequences
 - New ProAuth tests must document a requirement. Tests that only check how the code is wired or mirror its

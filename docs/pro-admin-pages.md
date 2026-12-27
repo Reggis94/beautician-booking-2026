@@ -31,7 +31,7 @@ possible and load backend data through the ProAdmin API routes.
 | `demo_front_pro_home_fr` | `GET` | `/fr/demo/pro` | French demo public frontend page. |
 | `demo_front_pro_home_specific_user_fr` | `GET` | `/fr/demo/pro/{username}` | French demo public frontend page for one username. |
 | `g4s_checkout` | `GET` | `/checkout` | Public checkout entry point for professionals creating a G4S account. |
-| `pro_admin_appointments_upcoming_fr` | `GET` | `/fr/pro/dashboard/upcoming` | Backend-connected upcoming appointments page (French). Requires the beautician session; signed-out visitors are redirected to `/fr/connexion`. |
+| `pro_admin_appointments_upcoming` | `GET` | `/pro/dashboard/upcoming` | Backend-connected upcoming appointments page. Only in the `dev` environment. Requires the beautician session; signed-out visitors are redirected to `/login`. |
 
 ## API routes
 
@@ -39,7 +39,8 @@ These API routes are for ProAdmin frontend data calls. They read real database
 data for the requested professional through DDD-lite application queries and
 infrastructure read methods. They require the beautician session cookie and act
 on the logged-in professional only: the professional ID comes from the session,
-never from the request (see ADR 0019).
+never from the request (see ADR 0019). These API routes are only loaded in the
+`dev` environment (`config/routes.yaml`).
 
 The backend-connected upcoming appointments page calls the upcoming
 appointments API from the browser. The remaining API routes are available for
