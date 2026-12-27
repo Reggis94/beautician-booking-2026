@@ -27,13 +27,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard â€” Glam4Style</title>
+  <title>Dashboard — Glam4Style</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 
   <style>
-    /* â”€â”€ TOKENS â”€â”€ */
+    /* ── TOKENS ── */
     :root {
       --cream:       #FAF6F1;
       --blush:       #F2E0D6;
@@ -60,7 +60,7 @@
       display: flex;
     }
 
-    /* â”€â”€ SIDEBAR â”€â”€ */
+    /* ── SIDEBAR ── */
     .sidebar {
       width: var(--sidebar-w);
       flex-shrink: 0;
@@ -160,7 +160,7 @@
     }
     .logout-btn:hover { color: var(--rose); }
 
-    /* â”€â”€ MAIN â”€â”€ */
+    /* ── MAIN ── */
     .main {
       margin-left: var(--sidebar-w);
       flex: 1;
@@ -198,7 +198,7 @@
       flex: 1;
     }
 
-    /* â”€â”€ APPOINTMENT LIST â”€â”€ */
+    /* ── APPOINTMENT LIST ── */
     .day-group { margin-bottom: 40px; }
 
     .day-label {
@@ -284,12 +284,12 @@
     .icon-btn:hover { border-color: var(--rose); color: var(--rose-deep); background: var(--blush); }
     .icon-btn.danger:hover { border-color: #c0392b; color: #c0392b; background: #fff5f5; }
 
-    /* â”€â”€ PAST APPOINTMENTS â”€â”€ */
+    /* ── PAST APPOINTMENTS ── */
     .appt-row.past .appt-time { color: var(--mid); }
     .appt-row.past .appt-client { color: var(--warm-grey); }
     .appt-row.past .appt-dot { background: var(--soft-border); }
 
-    /* â”€â”€ SERVICES LIST â”€â”€ */
+    /* ── SERVICES LIST ── */
     .services-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -331,7 +331,7 @@
       margin-top: 14px;
     }
 
-    /* â”€â”€ EMPTY STATES â”€â”€ */
+    /* ── EMPTY STATES ── */
     .empty {
       padding: 64px 0;
       text-align: center;
@@ -347,7 +347,7 @@
     }
     .empty p { font-size: 14px; }
 
-    /* â”€â”€ EDIT MODAL â”€â”€ */
+    /* ── EDIT MODAL ── */
     .modal-overlay {
       position: fixed; inset: 0;
       background: rgba(28,25,22,0.55);
@@ -451,7 +451,7 @@
     }
     .btn-ghost:hover { border-color: var(--rose); color: var(--rose-deep); }
 
-    /* â”€â”€ CONFIRM DELETE MODAL â”€â”€ */
+    /* ── CONFIRM DELETE MODAL ── */
     #deleteModal .modal { max-width: 380px; padding: 44px 40px; }
     .delete-warning {
       font-size: 13px; color: var(--warm-grey);
@@ -468,7 +468,7 @@
     }
     .btn-danger:hover { background: #8c1f1f; }
 
-    /* â”€â”€ MOBILE â”€â”€ */
+    /* ── MOBILE ── */
     @media (max-width: 768px) {
       :root { --sidebar-w: 0px; }
       body {
@@ -571,7 +571,7 @@
 </head>
 <body>
 
-{# â”€â”€ SIDEBAR â”€â”€ #}
+{# ── SIDEBAR ── #}
 <aside class="sidebar" role="navigation" aria-label="Navigation principale">
   <div class="sidebar-header">
     <button
@@ -646,10 +646,10 @@
   </div>
 </aside>
 
-{# â”€â”€ MAIN â”€â”€ #}
+{# ── MAIN ── #}
 <main class="main">
 
-  {# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• UPCOMING TAB â•â•â•â• #}
+  {# ════════════════════════════════════ UPCOMING TAB ════ #}
   {% if activeTab == 'upcoming' %}
 
   <header class="main-header">
@@ -664,13 +664,13 @@
   >
     {% if upcomingAppointments is empty %}
       <div class="empty">
-        <span class="empty-mark">âœ¦</span>
+        <span class="empty-mark">✦</span>
         <p data-upcoming-appointments-empty-message>
           {{ upcomingAppointmentsLoadError ?? (upcomingAppointmentsApiUrl ? 'Chargement des rendez-vous…' : 'Aucun rendez-vous planifié.') }}
         </p>
       </div>
     {% else %}
-      {# Group by date â€” in a real app, group in the controller or with a macro #}
+      {# Group by date — in a real app, group in the controller or with a macro #}
       {% set currentDay = null %}
       {% for appt in upcomingAppointments %}
         {% set apptDay = appt.date|date('Y-m-d') %}
@@ -718,7 +718,7 @@
     {% endif %}
   </div>
 
-  {# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• PAST TAB â•â•â•â• #}
+  {# ════════════════════════════════════ PAST TAB ════ #}
   {% elseif activeTab == 'past' %}
 
   <header class="main-header">
@@ -729,7 +729,7 @@
   <div class="main-content">
     {% if pastAppointments is empty %}
       <div class="empty">
-        <span class="empty-mark">âœ¦</span>
+        <span class="empty-mark">✦</span>
         <p>Aucun rendez-vous passé.</p>
       </div>
     {% else %}
@@ -753,14 +753,14 @@
             </p>
           </div>
           <span class="appt-duration-pill">{{ appt.durationMinutes }} min</span>
-          <div class="appt-actions">{# read-only â€” no edit/delete #}</div>
+          <div class="appt-actions">{# read-only — no edit/delete #}</div>
         </div>
       {% endfor %}
       {% if currentDay is not null %}</div>{% endif %}
     {% endif %}
   </div>
 
-  {# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• SERVICES TAB â•â•â•â• #}
+  {# ════════════════════════════════════ SERVICES TAB ════ #}
   {% elseif activeTab == 'services' %}
 
   <header class="main-header">
@@ -771,7 +771,7 @@
   <div class="main-content">
     {% if services is empty %}
       <div class="empty">
-        <span class="empty-mark">âœ¦</span>
+        <span class="empty-mark">✦</span>
         <p>Aucune prestation ajoutée.</p>
       </div>
     {% else %}
@@ -795,10 +795,10 @@
 </main>{# /main #}
 
 
-{# â”€â”€ EDIT MODAL â”€â”€ #}
+{# ── EDIT MODAL ── #}
 <div class="modal-overlay" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
   <div class="modal">
-    <button class="modal-close" onclick="closeEditModal()" aria-label="Fermer">Ã—</button>
+    <button class="modal-close" onclick="closeEditModal()" aria-label="Fermer">×</button>
 
     <p class="modal-eyebrow">Modifier le rendez-vous</p>
     <h2 class="modal-title" id="editModalTitle">Modifier les informations</h2>
@@ -830,10 +830,10 @@
   </div>
 </div>
 
-{# â”€â”€ DELETE CONFIRM MODAL â”€â”€ #}
+{# ── DELETE CONFIRM MODAL ── #}
 <div class="modal-overlay" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
   <div class="modal">
-    <button class="modal-close" onclick="closeDeleteModal()" aria-label="Fermer">Ã—</button>
+    <button class="modal-close" onclick="closeDeleteModal()" aria-label="Fermer">×</button>
 
     <p class="modal-eyebrow">Supprimer le rendez-vous</p>
     <h2 class="modal-title" id="deleteModalTitle">Supprimer ce rendez-vous ?</h2>
@@ -934,7 +934,7 @@
 
     const mark = document.createElement('span');
     mark.className = 'empty-mark';
-    mark.textContent = 'âœ¦';
+    mark.textContent = '✦';
 
     const text = document.createElement('p');
     text.textContent = message;
@@ -1072,7 +1072,7 @@
       });
   }
 
-  /* â”€â”€ EDIT MODAL â”€â”€ */
+  /* ── EDIT MODAL ── */
   const editModal   = document.getElementById('editModal');
   const editForm    = document.getElementById('editForm');
   const editTitle   = document.getElementById('editModalTitle');
@@ -1093,7 +1093,7 @@
     document.body.style.overflow = '';
   }
 
-  /* â”€â”€ DELETE MODAL â”€â”€ */
+  /* ── DELETE MODAL ── */
   const deleteModal    = document.getElementById('deleteModal');
   const deleteForm     = document.getElementById('deleteForm');
   const deleteWarning  = document.getElementById('deleteWarningText');

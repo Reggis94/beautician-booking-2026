@@ -171,3 +171,48 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_pro_confirmation_token
 -- SHARED-65-registration-rate-limiting --
 -- Includes every state and historical registration; never use a partial active-account index here.
 CREATE INDEX IF NOT EXISTS idx_pro_registration_created_at ON pro (created_at);
+
+-- AUTH-55-passwordless-email-authentication --
+-- Tokens and session identifiers are stored as SHA-256 hashes, never in clear.
+CREATE TABLE IF NOT EXISTS pro_login_token (
+  id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  pro_id       BIGINT NOT NULL REFERENCES pro(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  token_hash   CHAR(64) NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  consumed_at  TIMESTAMPTZ,
+  -- Set when the login email could not be sent: the token is unusable but the attempt still counts in the limits.
+  delivery_failed_at  TIMESTAMPTZ,
+  CONSTRAINT uq_pro_login_token_hash UNIQUE (token_hash)
+);
+
+-- Login link cooldown and rate limit count a beautician's recent tokens.
+CREATE INDEX IF NOT EXISTS idx_pro_login_token_pro_created ON pro_login_token (pro_id, created_at);
+
+CREATE TABLE IF NOT EXISTS pro_session (
+  id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  pro_id        BIGINT NOT NULL REFERENCES pro(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  session_hash  CHAR(64) NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  revoked_at    TIMESTAMPTZ,
+  CONSTRAINT uq_pro_session_hash UNIQUE (session_hash)
+);
+
+-- PROAUTH-67-confirmed-accounts-reusable-login-tokens --
+-- Login tokens are now reusable for 60 minutes. The single-use tokens of AUTH-55 are deleted first: without
+-- consumed_at, a token already used in the last hour would work again. Older ones are expired by their age.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = current_schema()
+       AND table_name = 'pro_login_token'
+       AND column_name = 'consumed_at'
+  ) THEN
+    DELETE FROM pro_login_token;
+    ALTER TABLE pro_login_token DROP COLUMN consumed_at;
+  END IF;
+END
+$$;
+
+-- The global login link limit counts the recent tokens of every beautician.
+CREATE INDEX IF NOT EXISTS idx_pro_login_token_created ON pro_login_token (created_at);

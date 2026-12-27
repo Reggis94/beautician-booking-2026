@@ -3,10 +3,11 @@
 namespace App\ProAuth\Application\Token;
 
 /**
- * Cryptographically secure, unpredictable token of the emailed confirmation link.
+ * Cryptographically secure, unpredictable secrets: email confirmation tokens, login tokens and session identifiers,
+ * each generated independently.
  *
- * Stored as is, because it only confirms an email address. A token that gives access to an account (e.g. login) must
- * be stored hashed instead.
+ * Login tokens and session identifiers give access to an account, so only their SHA-256 hash is stored. The email
+ * confirmation token only confirms an email address and is stored as is.
  */
 final class OpaqueToken
 {
@@ -16,6 +17,11 @@ final class OpaqueToken
     public static function generate(): string
     {
         return bin2hex(random_bytes(self::RANDOM_BYTES));
+    }
+
+    public static function hash(string $token): string
+    {
+        return hash('sha256', $token);
     }
 
     public static function isWellFormed(string $token): bool

@@ -2,12 +2,13 @@
 
 namespace App\Controller;
 
+use App\ProAuth\Public\AuthenticatedPro;
 use DateTimeImmutable;
-use LogicException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class ProAdminDashboardController extends AbstractController
 {
@@ -64,7 +65,10 @@ final class ProAdminDashboardController extends AbstractController
      * Backend-connected upcoming appointments page.
      *
      * This real ProAdmin page keeps the demo layout but loads appointment data
-     * through the ProAdmin appointments API.
+     * through the ProAdmin appointments API. It requires the beautician session
+     * (signed-out visitors are redirected to the login page) and acts on the
+     * logged-in beautician only (see ADR 0019). The pages that are not connected
+     * yet are left out of its navigation, so it never leads to the demo.
      */
     #[Route(
         '/pro/dashboard/upcoming',
@@ -72,30 +76,43 @@ final class ProAdminDashboardController extends AbstractController
         methods: ['GET'],
         env: 'dev'
     )]
-    public function connectedUpcomingAppointments(Request $request): Response
+    public function connectedUpcomingAppointments(#[CurrentUser] AuthenticatedPro $authenticatedPro): Response
     {
-        $proId = (int) $request->query->get('proId', 0);
-        $upcomingUrlParameters = $proId > 0 ? ['proId' => $proId] : [];
+        $linkSlug = $authenticatedPro->getLinkSlug();
+        $dashboardUrl = $this->generateUrl('pro_admin_appointments_upcoming');
 
-        return $this->render('pro_admin/dashboard.html.twig', [
+        $response = $this->render('pro_admin/dashboard.html.twig', [
             'activeTab' => 'upcoming',
-            'dashboardUrl' => $this->generateUrl('pro_admin_appointments_upcoming', $upcomingUrlParameters),
-            'frontUrl' => $this->generateUrl('demo_front_pro_home'),
+            'dashboardUrl' => $dashboardUrl,
+            // A newly registered beautician has no public page yet.
+            'frontUrl' => $linkSlug !== null
+                ? $this->generateUrl('front_pro_home', ['proLinkSlug' => $linkSlug])
+                : null,
             'isDemoDashboard' => false,
-            'openingHoursUrl' => $this->generateUrl('demo_pro_admin_opening_hours'),
+            'loginUrl' => $this->generateUrl('pro_auth_login_page'),
+            'logoutApiUrl' => $this->generateUrl('api_auth_logout'),
             'pastAppointments' => [],
-            'pastUrl' => $this->generateUrl('demo_pro_admin_appointments_past'),
+            'proName' => $this->proName($authenticatedPro),
             'services' => [],
-            'servicesUrl' => $this->generateUrl('demo_pro_admin_services_index'),
             'upcomingAppointments' => [],
-            'upcomingAppointmentsApiUrl' => $proId > 0
-                ? $this->generateUrl('api_pro_admin_appointments_upcoming', ['proId' => $proId])
-                : null,
-            'upcomingAppointmentsLoadError' => $proId <= 0
-                ? 'Add a positive proId query parameter to load appointments.'
-                : null,
-            'upcomingUrl' => $this->generateUrl('pro_admin_appointments_upcoming', $upcomingUrlParameters),
+            'upcomingAppointmentsApiUrl' => $this->generateUrl('api_pro_admin_appointments_upcoming'),
+            'upcomingUrl' => $dashboardUrl,
         ]);
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
+    }
+
+    private function proName(AuthenticatedPro $authenticatedPro): string
+    {
+        $displayName = trim((string) $authenticatedPro->getDisplayName());
+        if ($displayName !== '') {
+            return $displayName;
+        }
+
+        $fullName = trim($authenticatedPro->getFirstname() . ' ' . $authenticatedPro->getLastname());
+
+        return $fullName !== '' ? $fullName : $authenticatedPro->getEmail();
     }
 
     /**
@@ -257,12 +274,6 @@ final class ProAdminDashboardController extends AbstractController
             'servicesUrl' => $this->generateUrl('demo_pro_admin_services_index_fr', $adminParameters),
             'upcomingUrl' => $this->generateUrl('demo_pro_admin_appointments_upcoming_fr', $adminParameters),
         ];
-    }
-
-    #[Route('/pro/logout', name: 'app_logout', methods: ['GET'], env: 'dev')]
-    public function logout(): void
-    {
-        throw new LogicException('This route is intercepted by the security firewall logout handler.');
     }
 
     private function resolveCurrentMonth(?string $month): DateTimeImmutable

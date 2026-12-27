@@ -50,6 +50,31 @@ limits and counting; its handler serializes global admission in PostgreSQL.
 
 ProfilePro applies a partial hexagonal (ports and adapters) approach. For example, the application defines a `TimezoneResolverPortInterface` and provides a `TimezoneDbAdapter` for the TimezoneDb API. This keeps the core logic independent from a specific provider and makes it possible to swap to another timezone API with minimal change.
 
+## ProAuth (Passwordless Beautician Authentication)
+
+Confirmed beauticians (pros) log in with an emailed link, sent synchronously through Symfony Mailer with the
+Mailchimp Transactional API transport (`MAILER_DSN=mandrill+api://KEY@default`, needs `symfony/http-client`).
+The link works for 60 minutes and is reusable; each use opens a database session (`pro_session`) whose opaque
+identifier is set in an HTTP-only cookie. Login tokens and session identifiers are stored as SHA-256 hashes only.
+ProAuth applies partial hexagonal architecture for email delivery (mailer ports, Symfony Mailer adapters).
+
+- Every beautician endpoint takes the tenant pro ID from the session, never from the request (see ADR 0019).
+- Only active accounts with a confirmed email get a link, log in or keep using a session: each step checks it.
+- Login responses never reveal whether an email exists. Unknown emails are ignored and not stored.
+- Login link requests have four per-account limits and a global one, counted from `pro_login_token` rows by
+  `LoginLinkRateLimit` under a global advisory lock. Refused requests store nothing and still answer `202`. When the
+  email fails to send, the row is kept and counted but marked `delivery_failed_at`, which makes its token unusable.
+- The API is same-origin only: no CORS, and state-changing requests are checked against the API's own origin
+  (CSRF, see `FrontendOriginSubscriber`).
+- Environment: `DEFAULT_URI` (domain of the emailed links), `AUTH_SESSION_COOKIE_NAME` (required),
+  `AUTH_SESSION_COOKIE_SECURE` (true), `AUTH_SESSION_COOKIE_SAMESITE` (lax), `AUTH_SESSION_COOKIE_MAX_AGE_SECONDS`,
+  and in dev `MAILER_DEV_RECIPIENT`, which receives every email.
+- ProAuth routes are loaded in every environment; the `Availability`, `ProfilePro`, `Booking` and `Services` API routes are still `dev`-only.
+- Pages: `/login` (request a link) and `/login/confirm` (the emailed link) are English Twig pages in the ProAuth UI
+  layer that call the API from the browser. Signed-out visits to protected `/pro/` pages redirect to `/login`.
+  The connected dashboard (`/pro/dashboard/upcoming`) is `dev`-only: elsewhere, login leads to the home page.
+- Frontend integration: `docs/pro-auth-frontend-integration.md`.
+
 ## ProAdmin Demo Environment
 
 ProAdmin and public frontend templates that use fake data are an isolated customer demo environment. Demo routes must use a `/demo` path prefix and remain usable without routing users into missing pages or backend errors. Equivalent backend-connected templates should be built for the real app later, and demo templates must stay aligned with those real templates. For real templates, backend API contracts take precedence over frontend assumptions from the demo. See `docs/pro-admin-demo-environment.md`.
@@ -72,6 +97,10 @@ This project includes Architecture Decision Records under `docs/adr`:
 - 0014: Account for Environment Differences
 - 0015: Prefer SQL DAOs for DDD-lite Data Access
 - 0016: Avoid Arrow Functions for Readability
+- 0019: Tenant Identity From the Authenticated Session
+- 0020: ProAuth Tests as Executable Requirements
+- 0021: French Pages Use French URLs
 - 0023: Throw Exceptions Instead of Returning Action Outcomes
 - 0024: Database Writes Return Void by Default
 - 0025: Separate Checks From Writes, Under a Lock
+- 0026: Plain Business Values in Tests

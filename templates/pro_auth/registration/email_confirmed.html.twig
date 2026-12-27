@@ -1,8 +1,7 @@
 {#
   templates/pro_auth/registration/email_confirmed.html.twig
 
-  Shown after a successful confirmation. The beautician stays signed out. It links to no login page until a
-  compatible one exists (see RegistrationPagesController).
+  Shown after a successful confirmation. The beautician stays signed out and signs in from the login page.
 #}
 {% extends 'pro_auth/registration/_layout.html.twig' %}
 
@@ -12,7 +11,7 @@
 <div class="panel panel-centered" role="status">
   <svg class="status-mark" viewBox="-100 -100 200 200" aria-hidden="true"><use href="#flower" x="-100" y="-100" width="200" height="200"/></svg>
   <h1 class="title">Your email address is <em>confirmed</em></h1>
-  <p class="lead">Thank you for confirming the email address of your Glam4Style professional account.</p>
-  <p class="note">You can close this page.</p>
+  <p class="lead">Thank you for confirming the email address of your Glam4Style professional account. You can now sign in.</p>
+  <a href="{{ path('pro_auth_login_page') }}" class="btn-primary">Sign in</a>
 </div>
 {% endblock %}

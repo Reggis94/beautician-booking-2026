@@ -2,6 +2,7 @@
 
 namespace App\ProAuth\UI\Http\EventSubscriber;
 
+use App\ProAuth\UI\Http\Security\SessionCookie;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -9,17 +10,23 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * CSRF protection of the ProAuth API: every state-changing `/api/auth/*` request must come from the application
- * itself, checked with the Origin header (or the Referer header when Origin is missing). No CORS headers are sent,
- * so browsers also block cross-origin reads.
+ * Browser access rules for the API.
  *
- * Same rule as the `/api/auth/*` part of AUTH-55's FrontendOriginSubscriber: remove this class when that one is
- * merged, as it then covers these endpoints.
+ * The API is only called from the same origin: no CORS headers are sent, so browsers block cross-origin calls.
+ *
+ * CSRF: state-changing requests that carry the session cookie, and every state-changing login endpoint request,
+ * must come from the application itself, checked with the Origin header (or the Referer header when Origin is
+ * missing). The SameSite session cookie is a second layer.
  */
-final class AuthApiOriginSubscriber implements EventSubscriberInterface
+final class FrontendOriginSubscriber implements EventSubscriberInterface
 {
+    private const API_PATH_PREFIX = '/api/';
     private const AUTH_PATH_PREFIX = '/api/auth/';
     private const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+
+    public function __construct(private readonly SessionCookie $sessionCookie)
+    {
+    }
 
     public static function getSubscribedEvents(): array
     {
@@ -32,17 +39,23 @@ final class AuthApiOriginSubscriber implements EventSubscriberInterface
     public function onKernelRequest(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        if (
-            !$event->isMainRequest()
-            || !str_starts_with($request->getPathInfo(), self::AUTH_PATH_PREFIX)
-            || in_array($request->getMethod(), self::SAFE_METHODS, true)
-        ) {
+        if (!$event->isMainRequest() || !str_starts_with($request->getPathInfo(), self::API_PATH_PREFIX)) {
             return;
         }
 
-        if (!$this->isSameOrigin($request)) {
+        if ($this->requiresSameOrigin($request) && !$this->isSameOrigin($request)) {
             $event->setResponse(new Response('', Response::HTTP_FORBIDDEN));
         }
+    }
+
+    private function requiresSameOrigin(Request $request): bool
+    {
+        if (in_array($request->getMethod(), self::SAFE_METHODS, true)) {
+            return false;
+        }
+
+        return str_starts_with($request->getPathInfo(), self::AUTH_PATH_PREFIX)
+            || $this->sessionCookie->read($request) !== null;
     }
 
     private function isSameOrigin(Request $request): bool

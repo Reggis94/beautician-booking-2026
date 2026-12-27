@@ -27,8 +27,8 @@ State-changing `/api/auth/*` requests from another origin get `403` (Origin, or 
 - Registration and confirmation each lock, check, then write in one transaction (ADR 0025), so concurrent requests
   create one account and keep the first `confirmed_at`. The email is sent after the commit.
 - Registration does not create the public page link: `link_slug` stays `NULL` until a later step sets it.
-- The beautician stays signed out and sees the success page: the dev-only `/login` route is the legacy Symfony
-  login link flow, not a compatible login page, and `/login-page` is a static preview.
+- The beautician stays signed out and sees the success page, which links to `/login`. Only confirmed accounts can log
+  in (see `docs/pro-auth-frontend-integration.md`).
 - Other domains read the confirmation state through `App\ProAuth\Public\Query\ProEmailIsConfirmedQueryInterface`.
 
 ## Configuration

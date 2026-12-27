@@ -17,6 +17,25 @@ parameters:
     pro_auth.registration_daily_maximum: 60
     pro_auth.registration_hourly_window_seconds: 3600
     pro_auth.registration_daily_window_seconds: 86400
+    # ProAuth: passwordless email authentication for beauticians.
+    # AUTH_SESSION_COOKIE_NAME has no default and must be set.
+    env(AUTH_SESSION_COOKIE_SECURE): 'true'
+    env(AUTH_SESSION_COOKIE_SAMESITE): 'lax'
+    env(AUTH_SESSION_COOKIE_MAX_AGE_SECONDS): '34560000'
+    pro_auth.session_cookie_name: '%env(AUTH_SESSION_COOKIE_NAME)%'
+    pro_auth.session_cookie_secure: '%env(bool:AUTH_SESSION_COOKIE_SECURE)%'
+    pro_auth.session_cookie_samesite: '%env(AUTH_SESSION_COOKIE_SAMESITE)%'
+    pro_auth.session_cookie_max_age_seconds: '%env(int:AUTH_SESSION_COOKIE_MAX_AGE_SECONDS)%'
+    # How long a login link works. Also shown, in minutes, on the login pages and in the email: use a multiple of 60.
+    pro_auth.login_token_lifetime_seconds: 3600
+    # Maximum accepted login link requests by sliding window in seconds. All apply together.
+    pro_auth.login_link_account_maximums:
+        60: 1 # cooldown
+        3600: 24
+        18000: 60
+        86400: 120
+    pro_auth.login_link_global_maximums:
+        86400: 1200
 
 services:
     # default configuration for services in *this* file
@@ -58,6 +77,9 @@ services:
     App\ProAuth\Application\Dao\ProRegistrationDaoInterface: '@App\ProAuth\Infrastructure\Dao\ProRegistrationDao'
     App\ProAuth\Application\Mailer\RegistrationEmailConfirmationMailerInterface: '@App\ProAuth\Infrastructure\Mailer\RegistrationEmailConfirmationMailer'
     App\ProAuth\Public\Query\ProEmailIsConfirmedQueryInterface: '@App\ProAuth\Public\Query\ProEmailIsConfirmed'
+    App\ProAuth\Application\Dao\LoginTokenDaoInterface: '@App\ProAuth\Infrastructure\Dao\LoginTokenDao'
+    App\ProAuth\Application\Dao\SessionDaoInterface: '@App\ProAuth\Infrastructure\Dao\SessionDao'
+    App\ProAuth\Application\Mailer\LoginLinkMailerInterface: '@App\ProAuth\Infrastructure\Mailer\SymfonyLoginLinkMailer'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

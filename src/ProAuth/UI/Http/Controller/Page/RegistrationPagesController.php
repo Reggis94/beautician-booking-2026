@@ -10,8 +10,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * English beautician registration pages, served under English URLs without a language prefix. They are
  * static shells: each step is a same-origin call to the ProAuth API from the browser.
  *
- * After confirmation the beautician is shown a success page, not sent to a login page: the dev-only `/login`
- * route is the legacy Symfony login link flow, which is not compatible, and `/login-page` is a static preview.
+ * After confirmation the beautician stays signed out and is shown a success page linking to the login page.
  *
  * The priority keeps these paths ahead of the public `/{proLinkSlug}` catch-all route.
  */
