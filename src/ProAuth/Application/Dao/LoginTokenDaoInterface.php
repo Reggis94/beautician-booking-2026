@@ -2,12 +2,19 @@
 
 namespace App\ProAuth\Application\Dao;
 
+/**
+ * Login tokens, stored hashed in `pro_login_token`. Each row is also one accepted login link request, counted by the
+ * rate limits.
+ *
+ * Instants (`$atUtc`) are database UTC times returned by currentTime(). The write methods check nothing: the caller
+ * locks, checks, then writes, all in one transaction (ADR 0025).
+ */
 interface LoginTokenDaoInterface
 {
     /**
-     * Returns the non-deleted beautician (pro) ID for a lowercase email address.
+     * Returns the ID of the active beautician with this normalized (trimmed, lowercase) email, once confirmed.
      */
-    public function findActiveProIdByEmail(string $email): ?int;
+    public function findConfirmedProIdByEmail(string $email): ?int;
 
     public function beginTransaction(): void;
 
@@ -16,33 +23,48 @@ interface LoginTokenDaoInterface
     public function rollBack(): void;
 
     /**
-     * Locks the beautician row until the end of the transaction, so concurrent login link requests of the same
-     * beautician are handled one after the other.
+     * Handles login link requests of all beauticians one after the other until the transaction ends, so concurrent
+     * requests cannot exceed the per-account or global limits. Independent from the registration lock.
+     *
+     * Each lock wait of the transaction is then limited to five seconds.
+     *
+     * @throws \App\ProAuth\Application\Exception\LoginLinkBusyException
      */
-    public function lockPro(int $proId): void;
+    public function lockLoginLinkRequests(): void;
 
     /**
-     * Whether a login token was created for the beautician during the last given number of seconds.
+     * Database UTC instant when called, not when the transaction started.
      */
-    public function existsCreatedWithinSeconds(int $proId, int $seconds): bool;
+    public function currentTime(): string;
 
     /**
-     * Number of login tokens created for the beautician during the last given number of seconds.
+     * Number of login tokens created for the beautician in (atUtc - windowSeconds, atUtc].
+     *
+     * @throws \App\ProAuth\Application\Exception\LoginLinkBusyException
      */
-    public function countCreatedWithinSeconds(int $proId, int $seconds): int;
-
-    public function create(int $proId, string $tokenHash): void;
+    public function countTokensCreatedForProWithinWindow(int $proId, int $windowSeconds, string $atUtc): int;
 
     /**
-     * Makes an unconsumed token unusable because its email was not delivered. The row is kept so the attempt
-     * still counts in the cooldown and the rate limit.
+     * Number of login tokens created for all beauticians in (atUtc - windowSeconds, atUtc].
+     *
+     * @throws \App\ProAuth\Application\Exception\LoginLinkBusyException
+     */
+    public function countTokensCreatedForAllProsWithinWindow(int $windowSeconds, string $atUtc): int;
+
+    /**
+     * @throws \App\ProAuth\Application\Exception\LoginLinkBusyException
+     */
+    public function create(int $proId, string $tokenHash, string $atUtc): void;
+
+    /**
+     * Makes a token unusable because its email was not delivered. The row is kept, so the request still counts in
+     * the rate limits.
      */
     public function markDeliveryFailed(string $tokenHash): void;
 
     /**
-     * Atomically marks an unconsumed, delivered token of a non-deleted beautician as consumed and returns its
-     * pro ID. Returns null when the token is unknown, already consumed (including by a concurrent request) or
-     * its delivery failed.
+     * Returns the beautician of a delivered token created less than the given number of seconds ago (database time),
+     * when the beautician is active and confirmed. The token is not consumed.
      */
-    public function consume(string $tokenHash): ?int;
+    public function findConfirmedProIdByValidToken(string $tokenHash, int $lifetimeSeconds): ?int;
 }

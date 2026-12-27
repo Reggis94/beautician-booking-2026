@@ -67,36 +67,36 @@ final class ProAdminDashboardController extends AbstractController
      * This real ProAdmin page keeps the demo layout but loads appointment data
      * through the ProAdmin appointments API. It requires the beautician session
      * (signed-out visitors are redirected to the login page) and acts on the
-     * logged-in beautician only (see ADR 0019). Served in French; the English
-     * template supports the same connected mode but is not served yet.
+     * logged-in beautician only (see ADR 0019). The pages that are not connected
+     * yet are left out of its navigation, so it never leads to the demo.
      */
     #[Route(
-        '/fr/pro/dashboard/upcoming',
-        name: 'pro_admin_appointments_upcoming_fr',
+        '/pro/dashboard/upcoming',
+        name: 'pro_admin_appointments_upcoming',
         methods: ['GET'],
         env: 'dev'
     )]
     public function connectedUpcomingAppointments(#[CurrentUser] AuthenticatedPro $authenticatedPro): Response
     {
-        $response = $this->render('pro_admin/fr/dashboard.html.twig', [
+        $linkSlug = $authenticatedPro->getLinkSlug();
+        $dashboardUrl = $this->generateUrl('pro_admin_appointments_upcoming');
+
+        $response = $this->render('pro_admin/dashboard.html.twig', [
             'activeTab' => 'upcoming',
-            'calendarUrl' => $this->generateUrl('demo_pro_admin_calendar_fr'),
-            'dashboardUrl' => $this->generateUrl('pro_admin_appointments_upcoming_fr'),
-            'frontUrl' => $this->generateUrl('front_pro_home', [
-                'proLinkSlug' => $authenticatedPro->getLinkSlug(),
-            ]),
+            'dashboardUrl' => $dashboardUrl,
+            // A newly registered beautician has no public page yet.
+            'frontUrl' => $linkSlug !== null
+                ? $this->generateUrl('front_pro_home', ['proLinkSlug' => $linkSlug])
+                : null,
             'isDemoDashboard' => false,
-            'loginUrl' => $this->generateUrl('pro_auth_login_page_fr'),
+            'loginUrl' => $this->generateUrl('pro_auth_login_page'),
             'logoutApiUrl' => $this->generateUrl('api_auth_logout'),
-            'openingHoursUrl' => $this->generateUrl('demo_pro_admin_opening_hours_fr'),
             'pastAppointments' => [],
-            'pastUrl' => $this->generateUrl('demo_pro_admin_appointments_past_fr'),
             'proName' => $this->proName($authenticatedPro),
             'services' => [],
-            'servicesUrl' => $this->generateUrl('demo_pro_admin_services_index_fr'),
             'upcomingAppointments' => [],
             'upcomingAppointmentsApiUrl' => $this->generateUrl('api_pro_admin_appointments_upcoming'),
-            'upcomingUrl' => $this->generateUrl('pro_admin_appointments_upcoming_fr'),
+            'upcomingUrl' => $dashboardUrl,
         ]);
         $response->headers->set('Cache-Control', 'no-store');
 

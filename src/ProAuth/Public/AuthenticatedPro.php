@@ -17,7 +17,7 @@ final class AuthenticatedPro implements UserInterface
     public function __construct(
         private readonly int $id,
         private readonly string $email,
-        private readonly string $linkSlug,
+        private readonly ?string $linkSlug,
         private readonly ?string $displayName,
         private readonly ?string $firstname,
         private readonly ?string $lastname
@@ -34,7 +34,10 @@ final class AuthenticatedPro implements UserInterface
         return $this->email;
     }
 
-    public function getLinkSlug(): string
+    /**
+     * Null until the beautician has a public page.
+     */
+    public function getLinkSlug(): ?string
     {
         return $this->linkSlug;
     }

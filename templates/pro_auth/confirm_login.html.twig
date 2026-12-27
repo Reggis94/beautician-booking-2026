@@ -1,7 +1,7 @@
 {#
   templates/pro_auth/confirm_login.html.twig
 
-  Login link confirmation page (AUTH_LOGIN_CONFIRM_URL). The emailed link carries the token in the URL fragment
+  Login link confirmation page The emailed link carries the token in the URL fragment
   (#token=...). Opening the page does not log in: the beautician confirms with a button, which sends
   POST /api/auth/login. The token is removed from the address bar as soon as it is read and is never stored.
 
@@ -50,7 +50,7 @@
     <span class="status-mark" aria-hidden="true">✧</span>
     <h1 class="status-title">This link is <em>no longer valid</em></h1>
     <p class="status-desc">
-      Each sign-in link works only once. It may have already been used, or it was not copied in full.<br>
+      Sign-in links work for {{ pro_auth_login_token_lifetime_seconds // 60 }} minutes. This one may have expired, or it was not copied in full.<br>
       Request a new link to sign in.
     </p>
     <a href="{{ path('pro_auth_login_page') }}" class="btn-primary">Request a new link</a>

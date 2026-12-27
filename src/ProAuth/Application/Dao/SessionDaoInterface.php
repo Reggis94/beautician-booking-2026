@@ -9,12 +9,12 @@ interface SessionDaoInterface
     public function revoke(string $sessionHash): void;
 
     /**
-     * Returns the beautician owning a non-revoked session, when the beautician is not deleted.
+     * Returns the beautician owning a non-revoked session, when the beautician is active and confirmed.
      *
      * @return array{
      *     id: int,
      *     email: string,
-     *     link_slug: string,
+     *     link_slug: ?string,
      *     display_name: ?string,
      *     firstname: ?string,
      *     lastname: ?string

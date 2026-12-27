@@ -39,6 +39,7 @@ final class SessionDao implements SessionDaoInterface
              WHERE s.session_hash = :session_hash
                AND s.revoked_at IS NULL
                AND p.deleted_at IS NULL
+               AND p.confirmed_at IS NOT NULL
              LIMIT 1',
             ['session_hash' => $sessionHash],
             ['session_hash' => Types::STRING]
@@ -51,7 +52,7 @@ final class SessionDao implements SessionDaoInterface
         return [
             'id' => (int) $row['id'],
             'email' => (string) $row['email'],
-            'link_slug' => (string) $row['link_slug'],
+            'link_slug' => $row['link_slug'] !== null ? (string) $row['link_slug'] : null,
             'display_name' => $row['display_name'] !== null ? (string) $row['display_name'] : null,
             'firstname' => $row['firstname'] !== null ? (string) $row['firstname'] : null,
             'lastname' => $row['lastname'] !== null ? (string) $row['lastname'] : null,

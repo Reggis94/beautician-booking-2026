@@ -6,6 +6,6 @@ final class InvalidLoginTokenException extends \RuntimeException
 {
     public function __construct()
     {
-        parent::__construct('The login token is invalid or already used.');
+        parent::__construct('The login token is invalid or expired.');
     }
 }

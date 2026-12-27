@@ -4,22 +4,23 @@ namespace App\ProAuth\Application\CommandHandler;
 
 use App\ProAuth\Application\Command\RequestLoginLinkCommand;
 use App\ProAuth\Application\Dao\LoginTokenDaoInterface;
+use App\ProAuth\Application\Exception\LoginLinkBusyException;
 use App\ProAuth\Application\Mailer\LoginLinkMailerInterface;
-use App\ProAuth\Application\Throttling\LoginLinkThrottle;
+use App\ProAuth\Application\Throttling\LoginLinkRateLimit;
 use App\ProAuth\Application\Token\OpaqueToken;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends a single-use login link to an existing beautician, unless the cooldown or the rate limit refuses it.
+ * Emails a login link to an active, confirmed beautician, unless a rate limit refuses it.
  *
- * The outcome is never returned: the caller answers the same way whether the email exists, the request was
- * refused, or the email could not be delivered.
+ * The outcome is never returned: the caller answers the same way whether the email belongs to a confirmed account,
+ * the request was refused, the lock timed out, or the email could not be delivered.
  */
 final class RequestLoginLinkCommandHandler
 {
     public function __construct(
         private readonly LoginTokenDaoInterface $loginTokenDao,
-        private readonly LoginLinkThrottle $loginLinkThrottle,
+        private readonly LoginLinkRateLimit $loginLinkRateLimit,
         private readonly LoginLinkMailerInterface $loginLinkMailer,
         private readonly LoggerInterface $logger
     ) {
@@ -28,7 +29,7 @@ final class RequestLoginLinkCommandHandler
     public function __invoke(RequestLoginLinkCommand $command): void
     {
         $email = mb_strtolower(trim($command->email));
-        $proId = $this->loginTokenDao->findActiveProIdByEmail($email);
+        $proId = $this->loginTokenDao->findConfirmedProIdByEmail($email);
 
         if ($proId === null) {
             return;
@@ -37,32 +38,38 @@ final class RequestLoginLinkCommandHandler
         $this->loginTokenDao->beginTransaction();
 
         try {
-            // Serializes concurrent requests of the same beautician, so parallel requests cannot bypass the limits.
-            $this->loginTokenDao->lockPro($proId);
-            $isAllowed = $this->loginLinkThrottle->isAllowed($proId);
+            $this->loginTokenDao->lockLoginLinkRequests();
+            $atUtc = $this->loginTokenDao->currentTime();
 
-            // A refused request stores nothing.
-            if ($isAllowed) {
-                $loginToken = OpaqueToken::generate();
-                $loginTokenHash = OpaqueToken::hash($loginToken);
-                $this->loginTokenDao->create($proId, $loginTokenHash);
+            if (!$this->loginLinkRateLimit->isAllowed($proId, $atUtc)) {
+                // A refused request stores nothing, so it consumes no capacity.
+                $this->loginTokenDao->rollBack();
+
+                return;
             }
 
+            $loginToken = OpaqueToken::generate();
+            $loginTokenHash = OpaqueToken::hash($loginToken);
+            $this->loginTokenDao->create($proId, $loginTokenHash, $atUtc);
             $this->loginTokenDao->commit();
+        } catch (LoginLinkBusyException) {
+            $this->loginTokenDao->rollBack();
+            // Not reported to the caller: only confirmed accounts reach the lock, so an error would reveal them.
+            $this->logger->warning('Login link lock timed out.');
+
+            return;
         } catch (\Throwable $exception) {
             $this->loginTokenDao->rollBack();
+
             throw $exception;
         }
 
-        if (!$isAllowed) {
-            return;
-        }
-
+        // After the commit, so the lock is not held while the email is sent.
         try {
             $this->loginLinkMailer->sendLoginLink($email, $loginToken);
         } catch (\Throwable $exception) {
             // Any failure, not only a transport one: the response must stay the same as a sent link.
-            // The attempt is kept so it counts in the cooldown and the rate limit, but the link never reached the
+            // The attempt is kept so it counts in the rate limits, but the link never reached the
             // beautician, so its token must not stay usable. Never log the token or the exception trace, whose
             // arguments may contain it.
             $this->loginTokenDao->markDeliveryFailed($loginTokenHash);

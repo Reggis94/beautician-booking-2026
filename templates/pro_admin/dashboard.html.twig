@@ -11,9 +11,10 @@
     - id, name, description, durationMinutes, price
 #}
 {% set dashboardUrl = dashboardUrl|default(path('demo_pro_admin_dashboard')) %}
-{% set frontUrl = frontUrl|default(path('demo_front_pro_home')) %}
 {# default() would turn an explicit false into true #}
 {% set isDemoDashboard = isDemoDashboard is defined ? isDemoDashboard : true %}
+{# Null in the connected dashboard while the beautician has no public page #}
+{% set frontUrl = frontUrl|default(isDemoDashboard ? path('demo_front_pro_home') : null) %}
 {% set loginUrl = loginUrl|default(null) %}
 {% set logoutApiUrl = logoutApiUrl|default(null) %}
 {% set logoutUrl = logoutUrl|default(null) %}
@@ -611,6 +612,8 @@
       </svg>
       Upcoming
     </a>
+    {# Not connected to the backend yet #}
+    {% if isDemoDashboard %}
     <a href="{{ pastUrl }}"
        class="{{ activeTab == 'past' ? 'active' : '' }}"
        aria-current="{{ activeTab == 'past' ? 'page' : 'false' }}">
@@ -635,12 +638,15 @@
       </svg>
       Opening hours
     </a>
+    {% endif %}
+    {% if frontUrl %}
     <a href="{{ frontUrl }}">
       <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
         <path d="M2 8.5L8 3l6 5.5"/><path d="M4 7.5V14h8V7.5"/>
       </svg>
       Go to my website
     </a>
+    {% endif %}
   </nav>
 
   <div class="sidebar-footer">
@@ -1203,11 +1209,11 @@
     closeDeleteModal();
   });
 </script>
-{% include 'demo/_g4s_account_prompt.html.twig' with {
-  demo_side: 'admin',
-  front_url: frontUrl
-} %}
 {% if isDemoDashboard %}
+  {% include 'demo/_g4s_account_prompt.html.twig' with {
+    demo_side: 'admin',
+    front_url: frontUrl
+  } %}
   {% include 'tracking/_track_page_visit.html.twig' %}
 {% endif %}
 </body>

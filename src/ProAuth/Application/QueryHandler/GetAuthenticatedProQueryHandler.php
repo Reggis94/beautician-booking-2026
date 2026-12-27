@@ -14,7 +14,7 @@ final class GetAuthenticatedProQueryHandler
     }
 
     /**
-     * Returns null for a missing, revoked or unknown session, or when the beautician is deleted.
+     * Returns null for a missing, revoked or unknown session, or when the beautician is deleted or unconfirmed.
      */
     public function __invoke(GetAuthenticatedProQuery $query): ?AuthenticatedPro
     {

@@ -14,8 +14,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * POST /api/auth/login
  *
- * Consumes the token from the emailed login link and opens a session. Opening the link itself does not
- * authenticate: only this request, sent by the frontend confirmation page, does.
+ * Opens a session from the token of the emailed login link, which stays usable until it expires. Opening the link itself
+ * does not authenticate: only this request, sent by the confirmation page, does.
  *
  * JSON request body:
  * - token: required login token, read by the frontend from the login link URL fragment (#token=...).
@@ -24,7 +24,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * - HTTP 204 with an empty body and a Set-Cookie header holding a new HTTP-only session cookie.
  *
  * Error responses:
- * - HTTP 401 with an empty body when the token is unknown or already used.
+ * - HTTP 401 with an empty body when the token is unknown or expired, or its account is deleted or unconfirmed.
  * - HTTP 422 when the token is missing or malformed.
  * - HTTP 403 when the request does not come from an allowed origin.
  */

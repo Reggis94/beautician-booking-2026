@@ -14,7 +14,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  *
  * Successful response: HTTP 200 with array{
  *     email: string,
- *     link_slug: string,
+ *     link_slug: ?string,
  *     display_name: ?string,
  *     firstname: ?string,
  *     lastname: ?string

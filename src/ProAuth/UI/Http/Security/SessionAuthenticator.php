@@ -24,7 +24,7 @@ use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface
 final class SessionAuthenticator extends AbstractAuthenticator implements AuthenticationEntryPointInterface
 {
     private const API_PATH_PREFIX = '/api/';
-    private const LOGIN_PAGE_ROUTE = 'pro_auth_login_page_fr';
+    private const LOGIN_PAGE_ROUTE = 'pro_auth_login_page';
 
     public function __construct(
         private readonly SessionCookie $sessionCookie,
@@ -73,7 +73,7 @@ final class SessionAuthenticator extends AbstractAuthenticator implements Authen
     }
 
     /**
-     * API requests get an empty 401. Protected pages (/pro/..., /fr/pro/...) redirect a signed-out visitor to the login page.
+     * API requests get an empty 401. Protected pages (/pro/...) redirect a signed-out visitor to the login page.
      */
     public function start(Request $request, ?AuthenticationException $authException = null): Response
     {

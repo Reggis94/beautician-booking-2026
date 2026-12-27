@@ -1,7 +1,7 @@
 {#
   templates/pro_auth/login.html.twig
 
-  Beautician login page: requests a single-use login link by email (POST /api/auth/login-link).
+  Beautician login page: requests a login link by email (POST /api/auth/login-link).
 
   Variables:
     - dashboardUrl: where an already logged-in beautician is sent.
@@ -58,9 +58,12 @@
       </div>
 
       <button type="submit" class="btn-primary" data-submit>Send sign-in link</button>
-
-      <p class="form-note">Your account is created by the Glam4Style team.<br>Use the email address you gave us.</p>
     </form>
+
+    <div class="signup">
+      <p class="signup-title">New to Glam4Style?</p>
+      <a href="{{ path('pro_auth_register_page') }}" class="btn-secondary">Create your account</a>
+    </div>
   </div>
 
   {# ── LINK SENT ── #}
@@ -68,16 +71,16 @@
     <span class="status-mark" aria-hidden="true">✦</span>
     <h1 class="status-title">Check your <em>inbox</em></h1>
     <p class="status-desc">
-      If <span class="status-email" data-sent-email></span> belongs to a Glam4Style account,
-      you will receive a sign-in link in a few moments.<br>
-      Open it on this device to access your dashboard.
+      If <span class="status-email" data-sent-email></span> belongs to a confirmed Glam4Style account,
+      you will receive a sign-in link in a few moments. It works for {{ pro_auth_login_token_lifetime_seconds // 60 }} minutes.<br>
+      Open it on the device where you want to sign in.
     </p>
 
     <div class="banner banner-error" role="alert" data-resend-error hidden></div>
 
     <div class="divider"></div>
 
-    <p class="form-note" style="margin:0 0 16px">Didn't receive it? Check your spam folder, then send the link again.</p>
+    <p class="help-note"><strong>Didn't receive it?</strong> Check your spam folder, then send the link again.</p>
     <button type="button" class="btn-primary" data-resend disabled>Send the link again</button>
   </div>
 

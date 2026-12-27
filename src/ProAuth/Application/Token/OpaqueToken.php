@@ -3,10 +3,11 @@
 namespace App\ProAuth\Application\Token;
 
 /**
- * Cryptographically secure, unpredictable secrets used for email login tokens and session identifiers.
+ * Cryptographically secure, unpredictable secrets: email confirmation tokens, login tokens and session identifiers,
+ * each generated independently.
  *
- * Only the SHA-256 hash of a secret is stored. Login tokens and session identifiers are generated independently,
- * so a session identifier is never derived from a login token.
+ * Login tokens and session identifiers give access to an account, so only their SHA-256 hash is stored. The email
+ * confirmation token only confirms an email address and is stored as is.
  */
 final class OpaqueToken
 {
